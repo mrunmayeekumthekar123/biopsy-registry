@@ -12,7 +12,7 @@ with complete data isolation between hospitals enforced at the database level.
 
 ## The Real-World Context
 
-My father is a nephrologist at SUHRC, Pune, part of a multi-centre 
+My father is a nephrologist at ABMH, Pune, part of a multi-centre 
 research group collecting kidney biopsy data across hospitals in 
 Maharashtra. The group was using paper Clinical Research Forms (CRFs). 
 This platform digitises that workflow — the forms, the follow-up 
