@@ -1,0 +1,129 @@
+{% extends "shared/base.html" %}
+{% block title %}Admin Panel{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">Admin Panel</h4>
+        <p class="text-muted mb-0">{{ session.get('hospital_name') }}</p>
+    </div>
+    <a href="{{ url_for('admin.new_user') }}" class="btn btn-primary">
+        <i class="bi bi-person-plus me-1"></i> Add User
+    </a>
+</div>
+
+<!-- Users table -->
+<div class="card mb-4">
+    <div class="card-header fw-semibold">
+        <i class="bi bi-people me-2"></i>Users
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Designation</th>
+                        <th>Last Login</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for u in users %}
+                <tr>
+                    <td class="ps-4 fw-semibold">{{ u.full_name }}</td>
+                    <td class="text-muted">{{ u.email }}</td>
+                    <td>
+                        <span class="badge
+                            {% if u.role == 'admin' %}bg-danger
+                            {% elif u.role == 'doctor' %}bg-primary
+                            {% else %}bg-secondary{% endif %}">
+                            {{ u.role }}
+                        </span>
+                    </td>
+                    <td>{{ u.designation or '—' }}</td>
+                    <td class="text-muted small">
+                        {{ u.last_login.strftime('%d %b %Y %H:%M') if u.last_login else 'Never' }}
+                    </td>
+                    <td>
+                        {% if u.is_active %}
+                            <span class="badge bg-success">Active</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <form method="POST"
+                              action="{{ url_for('admin.toggle_user', user_id=u.id) }}"
+                              style="display:inline">
+                            <button type="submit" class="btn btn-sm
+                                {% if u.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+                                {{ 'Deactivate' if u.is_active else 'Activate' }}
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Audit log -->
+<div class="card">
+    <div class="card-header fw-semibold">
+        <i class="bi bi-journal-text me-2"></i>Recent Activity (last 50 events)
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Time</th>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Resource</th>
+                        <th>Status</th>
+                        <th>IP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td class="ps-4 text-muted small">
+                        {{ log.created_at.strftime('%d %b %Y %H:%M:%S') if log.created_at else '—' }}
+                    </td>
+                    <td class="small">{{ log.user_name or '—' }}</td>
+                    <td>
+                        <span class="badge
+                            {% if 'FAIL' in log.action or 'DENIED' in log.action %}bg-danger
+                            {% elif 'EXPORT' in log.action %}bg-warning text-dark
+                            {% elif 'CREATE' in log.action %}bg-success
+                            {% else %}bg-light text-dark border{% endif %}
+                            " style="font-size:0.75rem">
+                            {{ log.action }}
+                        </span>
+                    </td>
+                    <td class="small text-muted">
+                        {{ log.resource_type or '—' }}
+                    </td>
+                    <td>
+                        {% if log.status == 'success' %}
+                            <i class="bi bi-check-circle-fill text-success"></i>
+                        {% else %}
+                            <i class="bi bi-x-circle-fill text-danger"></i>
+                        {% endif %}
+                    </td>
+                    <td class="small text-muted">{{ log.ip_address or '—' }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,479 @@
+{% extends "shared/base.html" %}
+{% block title %}Edit Case {{ case.case_number }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1 fw-bold">Edit Case {{ case.case_number }}</h4>
+        <p class="text-muted mb-0">{{ case.first_name }} {{ case.last_name }}</p>
+    </div>
+    <a href="{{ url_for('cases.view_case', case_id=case.id) }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i> Back
+    </a>
+</div>
+
+{% set sym  = case.symptoms           or {} %}
+{% set co   = case.comorbidities      or {} %}
+{% set meds = case.medications        or {} %}
+{% set exam = case.examination        or {} %}
+{% set labs = case.labs               or {} %}
+{% set ser  = case.serology           or {} %}
+{% set hist = case.histology          or {} %}
+{% set imf  = case.immunofluorescence or {} %}
+{% set treat= case.treatment          or {} %}
+{% set dm   = co.get('dm',  {}) %}
+{% set htn  = co.get('htn', {}) %}
+
+<form method="POST" action="{{ url_for('cases.edit_case', case_id=case.id) }}">
+
+<!-- SECTION 1: Patient Details -->
+<div class="card mb-4">
+    <div class="card-header fw-semibold bg-primary text-white">
+        <i class="bi bi-person me-2"></i>Section 1 — Patient Details
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">First Name *</label>
+                <input type="text" name="first_name" class="form-control"
+                       value="{{ case.first_name }}" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Last Name *</label>
+                <input type="text" name="last_name" class="form-control"
+                       value="{{ case.last_name }}" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Date of Birth *</label>
+                <input type="date" name="date_of_birth" class="form-control"
+                       value="{{ case.date_of_birth.strftime('%Y-%m-%d') if case.date_of_birth else '' }}" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Gender</label>
+                <select name="gender" class="form-select">
+                    <option value="">— Select —</option>
+                    {% for val, label in [('male','Male'),('female','Female'),('other','Other'),('prefer_not_to_say','Prefer not to say')] %}
+                    <option value="{{ val }}" {% if case.gender == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Phone</label>
+                <input type="text" name="phone" class="form-control"
+                       value="{{ case.phone or '' }}">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SECTION 2: Presentation -->
+<div class="card mb-4">
+    <div class="card-header fw-semibold bg-primary text-white">
+        <i class="bi bi-calendar-event me-2"></i>Section 2 — Presentation
+    </div>
+    <div class="card-body">
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <label class="form-label">Date of Presentation</label>
+                <input type="date" name="presentation_date" class="form-control"
+                       value="{{ case.presentation_date.strftime('%Y-%m-%d') if case.presentation_date else '' }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Native or Allograft</label>
+                <select name="native_or_allograft" class="form-select">
+                    <option value="">— Select —</option>
+                    <option value="native"    {% if case.native_or_allograft == 'native'    %}selected{% endif %}>Native</option>
+                    <option value="allograft" {% if case.native_or_allograft == 'allograft' %}selected{% endif %}>Allograft</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Indication</label>
+                <select name="indication" class="form-select">
+                    <option value="">— Select —</option>
+                    {% for val, label in [
+                        ('nephrotic_syndrome','Nephrotic Syndrome'),
+                        ('glomerulonephritis','Glomerulonephritis'),
+                        ('rpgn','RPGN'),('aki','AKI'),
+                        ('paraproteinemia','Paraproteinemia'),
+                        ('allograft_dysfunction','Allograft Dysfunction')
+                    ] %}
+                    <option value="{{ val }}" {% if case.indication == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <!-- Symptoms -->
+        <p class="fw-semibold mb-2 mt-3">Presenting Symptoms</p>
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm">
+                <thead class="table-light">
+                    <tr><th>Symptom</th><th>Present?</th><th>Duration</th></tr>
+                </thead>
+                <tbody>
+                {% set symptom_fields = [
+                    ('s_edema','s_edema_dur','edema','Edema'),
+                    ('s_facial','s_facial_dur','facial_puffiness','Facial Puffiness'),
+                    ('s_ascites','s_ascites_dur','ascites','Ascites'),
+                    ('s_dyspnoea','s_dyspnoea_dur','dyspnoea','Dyspnoea'),
+                    ('s_hematuria','s_hematuria_dur','hematuria','Hematuria'),
+                    ('s_cola','s_cola_dur','cola_urine','Cola-colored Urine'),
+                    ('s_decreased','s_decreased_dur','decreased_urine','Decreased Urine Output'),
+                    ('s_rash','s_rash_dur','rash','Rash'),
+                    ('s_joints','s_joints_dur','joint_pains','Joint Pains'),
+                    ('s_fever','s_fever_dur','fever','Fever'),
+                    ('s_oliguria','s_oliguria_dur','oliguria','Oliguria'),
+                ] %}
+                {% for field, dur_field, key, label in symptom_fields %}
+                {% set s = sym.get(key, {}) %}
+                <tr>
+                    <td>{{ label }}</td>
+                    <td style="width:120px">
+                        <select name="{{ field }}" class="form-select form-select-sm">
+                            <option value="">—</option>
+                            <option value="yes" {% if s.get('present') %}selected{% endif %}>Yes</option>
+                            <option value="no"  {% if s.get('present') == false %}selected{% endif %}>No</option>
+                        </select>
+                    </td>
+                    <td style="width:200px">
+                        <select name="{{ dur_field }}" class="form-select form-select-sm">
+                            <option value="">—</option>
+                            {% for d in ['<7days','7-30days','>30days'] %}
+                            <option value="{{ d }}" {% if s.get('duration') == d %}selected{% endif %}>{{ d }}</option>
+                            {% endfor %}
+                        </select>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- SECTION 3: Comorbidities -->
+<div class="card mb-4">
+    <div class="card-header fw-semibold bg-primary text-white">
+        <i class="bi bi-clipboard2-pulse me-2"></i>Section 3 — Comorbidities & Medications
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            {% for fname, label, key, dictval in [
+                ('c_dm','Diabetes Mellitus','dm', dm),
+                ('c_htn','Hypertension','htn', htn)
+            ] %}
+            <div class="col-md-3">
+                <label class="form-label">{{ label }}</label>
+                <select name="{{ fname }}" class="form-select">
+                    <option value="no"  {% if not dictval.get('present') %}selected{% endif %}>No</option>
+                    <option value="yes" {% if dictval.get('present') %}selected{% endif %}>Yes</option>
+                </select>
+            </div>
+            {% endfor %}
+            <div class="col-md-3">
+                <label class="form-label">DM Duration (yrs)</label>
+                <input type="number" name="c_dm_duration" class="form-control"
+                       value="{{ dm.get('duration_yrs', '') }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">HTN Duration (yrs)</label>
+                <input type="number" name="c_htn_duration" class="form-control"
+                       value="{{ htn.get('duration_yrs', '') }}">
+            </div>
+        </div>
+
+        <p class="fw-semibold mt-4 mb-2">Medications</p>
+        <div class="row g-3">
+            {% for fname, label, key in [
+                ('m_acei','ACEi / ARB','acei_arb'),
+                ('m_nsaids','NSAIDs','nsaids'),
+                ('m_amino','Aminoglycosides','aminoglycosides'),
+                ('m_diuretics','Diuretics','diuretics'),
+                ('m_alternative','Alternative Medications','alternative')
+            ] %}
+            <div class="col-md-4">
+                <label class="form-label">{{ label }}</label>
+                <select name="{{ fname }}" class="form-select">
+                    <option value="no"  {% if not meds.get(key) %}selected{% endif %}>No</option>
+                    <option value="yes" {% if meds.get(key) %}selected{% endif %}>Yes</option>
+                </select>
+            </div>
+            {% endfor %}
+            <div class="col-md-8">
+                <label class="form-label">Other medications / notes</label>
+                <input type="text" name="m_other" class="form-control"
+                       value="{{ meds.get('other', '') }}">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SECTION 4: Examination -->
+<div class="card mb-4">
+    <div class="card-header fw-semibold bg-primary text-white">
+        <i class="bi bi-activity me-2"></i>Section 4 — Examination
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            {% for fname, label, key in [
+                ('e_weight','Weight (kg)','weight_kg'),
+                ('e_height','Height (cm)','height_cm'),
+                ('e_sbp','SBP (mmHg)','sbp'),
+                ('e_dbp','DBP (mmHg)','dbp'),
+                ('e_bmi','BMI (kg/m²)','bmi'),
+            ] %}
+            <div class="col-md-3">
+                <label class="form-label">{{ label }}</label>
+                <input type="number" step="0.1" name="{{ fname }}" class="form-control"
+                       value="{{ exam.get(key, '') }}"
+                       {% if fname == 'e_bmi' %}id="bmiField"{% endif %}>
+            </div>
+            {% endfor %}
+            <div class="col-md-3">
+                <label class="form-label">Fluid Overload</label>
+                <select name="e_fluid_overload" class="form-select">
+                    <option value="no"  {% if not exam.get('fluid_overload') %}selected{% endif %}>No</option>
+                    <option value="yes" {% if exam.get('fluid_overload') %}selected{% endif %}>Yes</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Other Findings</label>
+                <input type="text" name="e_other" class="form-control"
+                       value="{{ exam.get('other_findings', '') }}">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SECTION 5: Labs -->
+<div class="card mb-4">
+    <div class="card-header fw-semibold bg-primary text-white">
+        <i class="bi bi-droplet me-2"></i>Section 5 — Labs
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            {% for fname, label, key in [
+                ('l_creatinine','Creatinine (mg/dL)','creatinine'),
+                ('l_urea','Urea (mg/dL)','urea'),
+                ('l_proteins','Proteins (g/dL)','proteins'),
+                ('l_albumin','Albumin (g/dL)','albumin'),
+                ('l_hb','Hb (g/dL)','hb'),
+                ('l_tc','Total Count (/uL)','tc'),
+                ('l_pc','Platelet Count (/uL)','pc'),
+                ('l_upcr','UPCR','upcr'),
+                ('l_uacr','UACR','uacr'),
+                ('l_urine_24hr','24hr Urine Protein (mg)','urine_24hr'),
+                ('l_urine_rbc','Urine RBC (/hpf)','urine_rbc'),
+                ('l_urine_wbc','Urine WBC (/hpf)','urine_wbc'),
+            ] %}
+            <div class="col-md-3">
+                <label class="form-label">{{ label }}</label>
+                <input type="number" step="0.01" name="{{ fname }}" class="form-control"
+                       value="{{ labs.get(key, '') }}">
+            </div>
+            {% endfor %}
+            {% for fname, label, key, opts in [
+                ('l_urine_alb','Urine Albumin','urine_alb',['nil','trace','1+','2+','3+','4+']),
+                ('l_urine_sugar','Urine Sugar','urine_sugar',['nil','trace','1+','2+','3+','4+']),
+                ('l_urine_casts','Urine Casts','urine_casts',['nil','granular','hyaline','rbc','wbc','broad']),
+            ] %}
+            <div class="col-md-3">
+                <label class="form-label">{{ label }}</label>
+                <select name="{{ fname }}" class="form-select">
+                    <option value="">—</option>
+                    {% for o in opts %}
+                    <option value="{{ o }}" {% if labs.get(key) == o %}selected{% endif %}>{{ o }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- SECTION 6: Serology -->
+<div class="card mb-4">
+    <div class="card-header fw-semibold bg-primary text-white">
+        <i class="bi bi-search me-2"></i>Section 6 — Serology
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            {% for fname, label, key in [
+                ('ser_hiv','HIV','hiv'), ('ser_hbsag','HBsAg','hbsag'),
+                ('ser_hcv','HCV','hcv'), ('ser_ana','ANA','ana'),
+                ('ser_dsdna','dsDNA','dsdna'), ('ser_pr3','PR3-ANCA','pr3_anca'),
+                ('ser_mpo','MPO-ANCA','mpo_anca'), ('ser_gbm','Anti-GBM','anti_gbm'),
+                ('ser_pla2r','PLA2R','pla2r'),
+            ] %}
+            <div class="col-md-3">
+                <label class="form-label">{{ label }}</label>
+                <select name="{{ fname }}" class="form-select">
+                    {% for val in ['NA','Neg','Pos'] %}
+                    <option value="{{ val }}" {% if ser.get(key) == val %}selected{% endif %}>{{ val }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endfor %}
+            {% for fname, label, key in [
+                ('ser_c3','C3','c3'), ('ser_c4','C4','c4'), ('ser_hba1c','HbA1c (%)','hba1c')
+            ] %}
+            <div class="col-md-3">
+                <label class="form-label">{{ label }}</label>
+                <input type="number" step="0.1" name="{{ fname }}" class="form-control"
+                       value="{{ ser.get(key, '') }}">
+            </div>
+            {% endfor %}
+            <div class="col-12">
+                <label class="form-label">Clinical Impression Pre-Biopsy</label>
+                <textarea name="clinical_impression_pre" class="form-control" rows="2">{{ case.clinical_impression_pre or '' }}</textarea>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SECTION 7: Histology -->
+<div class="card mb-4">
+    <div class="card-header fw-semibold bg-primary text-white">
+        <i class="bi bi-microscope me-2"></i>Section 7 — Histology
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            {% for fname, label, key in [
+                ('h_total','Total Glomeruli','glomeruli_total'),
+                ('h_sclerosed','Sclerosed','sclerosed'),
+                ('h_cres_cellular','Cellular Crescents','crescents_cellular'),
+                ('h_cres_fibrocellular','Fibrocellular Crescents','crescents_fibrocellular'),
+                ('h_cres_fibrous','Fibrous Crescents','crescents_fibrous'),
+            ] %}
+            <div class="col-md-3">
+                <label class="form-label">{{ label }}</label>
+                <input type="number" name="{{ fname }}" class="form-control"
+                       value="{{ hist.get(key, '') }}">
+            </div>
+            {% endfor %}
+            {% for fname, label, key, opts in [
+                ('h_foot_process','Foot Process Effacement','foot_process',[('no','No'),('yes','Yes')]),
+                ('h_wire_loops','Wire Loops','wire_loops',[('no','No'),('yes','Yes')]),
+                ('h_necrosis','Necrosis','necrosis',[('no','No'),('yes','Yes')]),
+                ('h_ati','Acute Tubular Injury','acute_tubular_injury',[('no','No'),('yes','Yes')]),
+            ] %}
+            <div class="col-md-3">
+                <label class="form-label">{{ label }}</label>
+                <select name="{{ fname }}" class="form-select">
+                    {% for val, lbl in opts %}
+                    <option value="{{ val }}" {% if hist.get(key) == (val == 'yes') %}selected{% endif %}>{{ lbl }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endfor %}
+            {% for fname, label, key, opts in [
+                ('h_seg_sclerosis','Segmental Sclerosis','segmental_sclerosis',['Tip','NOS','Collapsing','Perihilar','Cellular']),
+                ('h_if','Interstitial Fibrosis','interstitial_fibrosis',['none','mild','moderate','severe']),
+                ('h_ta','Tubular Atrophy','tubular_atrophy',['none','mild','moderate','severe']),
+            ] %}
+            <div class="col-md-3">
+                <label class="form-label">{{ label }}</label>
+                <select name="{{ fname }}" class="form-select">
+                    <option value="">—</option>
+                    {% for o in opts %}
+                    <option value="{{ o }}" {% if hist.get(key) == o %}selected{% endif %}>{{ o }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endfor %}
+        </div>
+
+        <p class="fw-semibold mt-4 mb-2">Immunofluorescence</p>
+        <div class="row g-3">
+            {% for fname, label, key in [
+                ('if_iga','IgA','IgA'), ('if_igm','IgM','IgM'), ('if_igg','IgG','IgG'),
+                ('if_c3','C3','C3'), ('if_c1q','C1q','C1q'), ('if_c4d','C4d','C4d'),
+                ('if_kappa','Kappa','kappa'), ('if_lambda','Lambda','lambda'), ('if_pla2r','PLA2R','PLA2R'),
+            ] %}
+            <div class="col-md-3">
+                <label class="form-label">{{ label }}</label>
+                <select name="{{ fname }}" class="form-select">
+                    <option value="">—</option>
+                    {% for o in ['-','+','++','+++','++++'] %}
+                    <option value="{{ o }}" {% if imf.get(key) == o %}selected{% endif %}>{{ o }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="row g-3 mt-1">
+            <div class="col-12">
+                <label class="form-label">Electron Microscopy</label>
+                <textarea name="electron_microscopy" class="form-control" rows="2">{{ case.electron_microscopy or '' }}</textarea>
+            </div>
+            <div class="col-12">
+                <label class="form-label">Clinician Commentary</label>
+                <textarea name="clinician_commentary" class="form-control" rows="2">{{ case.clinician_commentary or '' }}</textarea>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SECTION 8: Treatment -->
+<div class="card mb-4">
+    <div class="card-header fw-semibold bg-primary text-white">
+        <i class="bi bi-capsule me-2"></i>Section 8 — Treatment
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            {% for fname, label, key in [
+                ('t_acei','ACEi / ARB','acei_arb'), ('t_steroids','Steroids','steroids'),
+                ('t_mmf','MMF','mmf'), ('t_cni','CNI','cni'),
+                ('t_rituximab','Rituximab','rituximab'), ('t_plex','PLEX','plex'),
+            ] %}
+            <div class="col-md-3">
+                <label class="form-label">{{ label }}</label>
+                <select name="{{ fname }}" class="form-select">
+                    <option value="no"  {% if not treat.get(key) %}selected{% endif %}>No</option>
+                    <option value="yes" {% if treat.get(key) %}selected{% endif %}>Yes</option>
+                </select>
+            </div>
+            {% endfor %}
+            <div class="col-md-4">
+                <label class="form-label">Cyclophosphamide</label>
+                <select name="t_cyclo" class="form-select">
+                    <option value="">No</option>
+                    <option value="oral" {% if treat.get('cyclophosphamide') == 'oral' %}selected{% endif %}>Oral</option>
+                    <option value="iv"   {% if treat.get('cyclophosphamide') == 'iv'   %}selected{% endif %}>IV</option>
+                </select>
+            </div>
+            <div class="col-12">
+                <label class="form-label">Dose and Duration</label>
+                <textarea name="t_dose_duration" class="form-control" rows="2">{{ treat.get('dose_duration', '') }}</textarea>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex justify-content-end gap-2 mb-5">
+    <a href="{{ url_for('cases.view_case', case_id=case.id) }}" class="btn btn-outline-secondary px-4">Cancel</a>
+    <button type="submit" class="btn btn-primary px-5">
+        <i class="bi bi-save me-1"></i>Save Changes
+    </button>
+</div>
+
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const weightEl = document.querySelector('[name="e_weight"]');
+const heightEl = document.querySelector('[name="e_height"]');
+const bmiEl    = document.getElementById('bmiField');
+function calcBMI() {
+    const w = parseFloat(weightEl.value);
+    const h = parseFloat(heightEl.value) / 100;
+    if (w && h) bmiEl.value = (w / (h * h)).toFixed(1);
+}
+if (weightEl && heightEl) {
+    weightEl.addEventListener('input', calcBMI);
+    heightEl.addEventListener('input', calcBMI);
+}
+</script>
+{% endblock %}

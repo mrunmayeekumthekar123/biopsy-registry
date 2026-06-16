@@ -1,0 +1,556 @@
+{% extends "shared/base.html" %}
+{% block title %}New Biopsy Case{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1 fw-bold">New Biopsy Case</h4>
+        <p class="text-muted mb-0">Complete all sections and save</p>
+    </div>
+    <a href="{{ url_for('cases.index') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i> Back
+    </a>
+</div>
+
+<form method="POST" action="{{ url_for('cases.new_case') }}" id="caseForm">
+
+<!-- ── SECTION 1: Patient Details ─────────────────────────── -->
+<div class="card mb-4">
+    <div class="card-header fw-semibold bg-primary text-white">
+        <i class="bi bi-person me-2"></i>Section 1 — Patient Details
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">First Name *</label>
+                <input type="text" name="first_name" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Last Name *</label>
+                <input type="text" name="last_name" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Date of Birth *</label>
+                <input type="date" name="date_of_birth" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Gender</label>
+                <select name="gender" class="form-select">
+                    <option value="">— Select —</option>
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                    <option value="other">Other</option>
+                    <option value="prefer_not_to_say">Prefer not to say</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Phone</label>
+                <input type="text" name="phone" class="form-control">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Nephrologist Initials *
+                    <small class="text-muted">(used in case number)</small>
+                </label>
+                <input type="text" name="nephrologist_initials" class="form-control"
+                       maxlength="5" placeholder="e.g. GK" required>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── SECTION 2: Presentation ────────────────────────────── -->
+<div class="card mb-4">
+    <div class="card-header fw-semibold bg-primary text-white">
+        <i class="bi bi-calendar-event me-2"></i>Section 2 — Presentation
+    </div>
+    <div class="card-body">
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <label class="form-label">Date of Presentation</label>
+                <input type="date" name="presentation_date" class="form-control">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Date of Biopsy</label>
+                <input type="date" name="biopsy_date" class="form-control">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Native or Allograft</label>
+                <select name="native_or_allograft" class="form-select">
+                    <option value="">— Select —</option>
+                    <option value="native">Native</option>
+                    <option value="allograft">Allograft</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Indication for Biopsy</label>
+                <select name="indication" class="form-select">
+                    <option value="">— Select —</option>
+                    <option value="nephrotic_syndrome">Nephrotic Syndrome</option>
+                    <option value="glomerulonephritis">Glomerulonephritis</option>
+                    <option value="rpgn">RPGN</option>
+                    <option value="aki">AKI</option>
+                    <option value="paraproteinemia">Paraproteinemia</option>
+                    <option value="allograft_dysfunction">Allograft Dysfunction</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Symptoms grid -->
+        <p class="fw-semibold mb-2 mt-3">Presenting Symptoms</p>
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm">
+                <thead class="table-light">
+                    <tr>
+                        <th>Symptom</th>
+                        <th>Present?</th>
+                        <th>Duration</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% set symptoms = [
+                    ('s_edema', 's_edema_dur', 'Edema'),
+                    ('s_facial', 's_facial_dur', 'Facial Puffiness'),
+                    ('s_ascites', 's_ascites_dur', 'Ascites'),
+                    ('s_dyspnoea', 's_dyspnoea_dur', 'Dyspnoea'),
+                    ('s_hematuria', 's_hematuria_dur', 'Hematuria'),
+                    ('s_cola', 's_cola_dur', 'Cola-colored Urine'),
+                    ('s_decreased', 's_decreased_dur', 'Decreased Urine Output'),
+                    ('s_rash', 's_rash_dur', 'Rash'),
+                    ('s_joints', 's_joints_dur', 'Joint Pains'),
+                    ('s_fever', 's_fever_dur', 'Fever'),
+                    ('s_oliguria', 's_oliguria_dur', 'Oliguria'),
+                ] %}
+                {% for field, dur_field, label in symptoms %}
+                <tr>
+                    <td>{{ label }}</td>
+                    <td style="width:120px">
+                        <select name="{{ field }}" class="form-select form-select-sm">
+                            <option value="">—</option>
+                            <option value="yes">Yes</option>
+                            <option value="no">No</option>
+                        </select>
+                    </td>
+                    <td style="width:200px">
+                        <select name="{{ dur_field }}" class="form-select form-select-sm">
+                            <option value="">—</option>
+                            <option value="<7days">&lt;7 days</option>
+                            <option value="7-30days">7–30 days</option>
+                            <option value=">30days">&gt;30 days</option>
+                        </select>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ── SECTION 3: Comorbidities & Medications ─────────────── -->
+<div class="card mb-4">
+    <div class="card-header fw-semibold bg-primary text-white">
+        <i class="bi bi-clipboard2-pulse me-2"></i>Section 3 — Comorbidities & Medications
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Diabetes Mellitus</label>
+                <select name="c_dm" class="form-select">
+                    <option value="no">No</option>
+                    <option value="yes">Yes</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">DM Duration (yrs)</label>
+                <input type="number" name="c_dm_duration" class="form-control" min="0">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Diabetic Retinopathy</label>
+                <select name="c_dm_retinopathy" class="form-select">
+                    <option value="no">No</option>
+                    <option value="yes">Yes</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Diabetic Neuropathy</label>
+                <select name="c_dm_neuropathy" class="form-select">
+                    <option value="no">No</option>
+                    <option value="yes">Yes</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Hypertension</label>
+                <select name="c_htn" class="form-select">
+                    <option value="no">No</option>
+                    <option value="yes">Yes</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">HTN Duration (yrs)</label>
+                <input type="number" name="c_htn_duration" class="form-control" min="0">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">HTN Retinopathy</label>
+                <select name="c_htn_retinopathy" class="form-select">
+                    <option value="no">No</option>
+                    <option value="yes">Yes</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">No. of Antihypertensives</label>
+                <input type="number" name="c_htn_drugs" class="form-control" min="0">
+            </div>
+        </div>
+
+        <p class="fw-semibold mt-4 mb-2">Medications</p>
+        <div class="row g-3">
+            {% for fname, label in [
+                ('m_acei','ACEi / ARB'), ('m_nsaids','NSAIDs'),
+                ('m_amino','Aminoglycosides'), ('m_diuretics','Diuretics'),
+                ('m_alternative','Alternative Medications')
+            ] %}
+            <div class="col-md-4">
+                <label class="form-label">{{ label }}</label>
+                <select name="{{ fname }}" class="form-select">
+                    <option value="no">No</option>
+                    <option value="yes">Yes</option>
+                </select>
+            </div>
+            {% endfor %}
+            <div class="col-md-8">
+                <label class="form-label">Other medications / notes</label>
+                <input type="text" name="m_other" class="form-control"
+                       placeholder="e.g. Snake bite, Rhabdomyolysis, Smoking">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── SECTION 4: Examination ─────────────────────────────── -->
+<div class="card mb-4">
+    <div class="card-header fw-semibold bg-primary text-white">
+        <i class="bi bi-activity me-2"></i>Section 4 — Examination at Time of Biopsy
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Weight (kg)</label>
+                <input type="number" step="0.1" name="e_weight" class="form-control">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Height (cm)</label>
+                <input type="number" step="0.1" name="e_height" class="form-control">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">SBP (mmHg)</label>
+                <input type="number" name="e_sbp" class="form-control">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">DBP (mmHg)</label>
+                <input type="number" name="e_dbp" class="form-control">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">BMI (kg/m²)</label>
+                <input type="number" step="0.1" name="e_bmi" class="form-control" id="bmiField">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Fluid Overload</label>
+                <select name="e_fluid_overload" class="form-select">
+                    <option value="no">No</option>
+                    <option value="yes">Yes</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Other Significant Findings</label>
+                <input type="text" name="e_other" class="form-control">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── SECTION 5: Labs ────────────────────────────────────── -->
+<div class="card mb-4">
+    <div class="card-header fw-semibold bg-primary text-white">
+        <i class="bi bi-droplet me-2"></i>Section 5 — Labs at Time of Biopsy
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            {% for fname, label, unit in [
+                ('l_creatinine','Serum Creatinine','mg/dL'),
+                ('l_urea','Urea','mg/dL'),
+                ('l_proteins','Serum Proteins','g/dL'),
+                ('l_albumin','Serum Albumin','g/dL'),
+                ('l_hb','Haemoglobin','g/dL'),
+                ('l_tc','Total Count','/uL'),
+                ('l_pc','Platelet Count','/uL'),
+                ('l_upcr','UPCR',''),
+                ('l_uacr','UACR',''),
+                ('l_urine_24hr','24hr Urine Protein','mg'),
+            ] %}
+            <div class="col-md-3">
+                <label class="form-label">{{ label }}
+                    {% if unit %}<small class="text-muted">({{ unit }})</small>{% endif %}
+                </label>
+                <input type="number" step="0.01" name="{{ fname }}" class="form-control">
+            </div>
+            {% endfor %}
+            {% for fname, label, opts in [
+                ('l_urine_alb','Urine Albumin',['Nil','Trace','1+','2+','3+','4+']),
+                ('l_urine_sugar','Urine Sugar',['Nil','Trace','1+','2+','3+','4+']),
+                ('l_urine_casts','Urine Casts',['NIL','Granular','Hyaline','RBC','WBC','Broad']),
+            ] %}
+            <div class="col-md-3">
+                <label class="form-label">{{ label }}</label>
+                <select name="{{ fname }}" class="form-select">
+                    <option value="">—</option>
+                    {% for o in opts %}
+                    <option value="{{ o.lower() }}">{{ o }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endfor %}
+            <div class="col-md-3">
+                <label class="form-label">Urine RBC (/hpf)</label>
+                <input type="number" name="l_urine_rbc" class="form-control">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Urine WBC (/hpf)</label>
+                <input type="number" name="l_urine_wbc" class="form-control">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── SECTION 6: Serology ────────────────────────────────── -->
+<div class="card mb-4">
+    <div class="card-header fw-semibold bg-primary text-white">
+        <i class="bi bi-search me-2"></i>Section 6 — Serology
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            {% for fname, label in [
+                ('ser_hiv','HIV'), ('ser_hbsag','HBsAg'), ('ser_hcv','HCV'),
+                ('ser_ana','ANA'), ('ser_dsdna','dsDNA'),
+                ('ser_pr3','PR3-ANCA'), ('ser_mpo','MPO-ANCA'),
+                ('ser_gbm','Anti-GBM'), ('ser_pla2r','PLA2R'),
+            ] %}
+            <div class="col-md-3">
+                <label class="form-label">{{ label }}</label>
+                <select name="{{ fname }}" class="form-select">
+                    <option value="NA">N/A</option>
+                    <option value="Neg">Negative</option>
+                    <option value="Pos">Positive</option>
+                </select>
+            </div>
+            {% endfor %}
+            <div class="col-md-3">
+                <label class="form-label">C3</label>
+                <input type="number" step="0.1" name="ser_c3" class="form-control" placeholder="value">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">C4</label>
+                <input type="number" step="0.1" name="ser_c4" class="form-control" placeholder="value">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">HbA1c (%)</label>
+                <input type="number" step="0.1" name="ser_hba1c" class="form-control">
+            </div>
+            <div class="col-12">
+                <label class="form-label">Clinical Impression Pre-Biopsy</label>
+                <textarea name="clinical_impression_pre" class="form-control" rows="2"
+                          maxlength="500" placeholder="Doctor's clinical impression before biopsy..."></textarea>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── SECTION 7: Histology ───────────────────────────────── -->
+<div class="card mb-4">
+    <div class="card-header fw-semibold bg-primary text-white">
+        <i class="bi bi-microscope me-2"></i>Section 7 — Biopsy Histology Report
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Total Glomeruli</label>
+                <input type="number" name="h_total" class="form-control">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Sclerosed</label>
+                <input type="number" name="h_sclerosed" class="form-control">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Foot Process Effacement</label>
+                <select name="h_foot_process" class="form-select">
+                    <option value="no">No</option>
+                    <option value="yes">Yes</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Segmental Sclerosis</label>
+                <select name="h_seg_sclerosis" class="form-select">
+                    <option value="">None</option>
+                    <option value="Tip">Tip</option>
+                    <option value="NOS">NOS</option>
+                    <option value="Collapsing">Collapsing</option>
+                    <option value="Perihilar">Perihilar</option>
+                    <option value="Cellular">Cellular</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Cellular Crescents</label>
+                <input type="number" name="h_cres_cellular" class="form-control">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Fibrocellular Crescents</label>
+                <input type="number" name="h_cres_fibrocellular" class="form-control">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Fibrous Crescents</label>
+                <input type="number" name="h_cres_fibrous" class="form-control">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Wire Loops</label>
+                <select name="h_wire_loops" class="form-select">
+                    <option value="no">No</option>
+                    <option value="yes">Yes</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Necrosis</label>
+                <select name="h_necrosis" class="form-select">
+                    <option value="no">No</option>
+                    <option value="yes">Yes</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Interstitial Fibrosis</label>
+                <select name="h_if" class="form-select">
+                    <option value="">—</option>
+                    <option value="none">None</option>
+                    <option value="mild">Mild</option>
+                    <option value="moderate">Moderate</option>
+                    <option value="severe">Severe</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Tubular Atrophy</label>
+                <select name="h_ta" class="form-select">
+                    <option value="">—</option>
+                    <option value="none">None</option>
+                    <option value="mild">Mild</option>
+                    <option value="moderate">Moderate</option>
+                    <option value="severe">Severe</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Acute Tubular Injury</label>
+                <select name="h_ati" class="form-select">
+                    <option value="no">No</option>
+                    <option value="yes">Yes</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Immunofluorescence -->
+        <p class="fw-semibold mt-4 mb-2">Immunofluorescence / IHC</p>
+        <div class="row g-3">
+            {% for fname, label in [
+                ('if_iga','IgA'), ('if_igm','IgM'), ('if_igg','IgG'),
+                ('if_c3','C3'), ('if_c1q','C1q'), ('if_c4d','C4d'),
+                ('if_kappa','Kappa'), ('if_lambda','Lambda'), ('if_pla2r','PLA2R'),
+            ] %}
+            <div class="col-md-3">
+                <label class="form-label">{{ label }}</label>
+                <select name="{{ fname }}" class="form-select">
+                    <option value="">—</option>
+                    <option value="-">Negative</option>
+                    <option value="+">+</option>
+                    <option value="++">++</option>
+                    <option value="+++">+++</option>
+                    <option value="++++">++++</option>
+                </select>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="row g-3 mt-1">
+            <div class="col-12">
+                <label class="form-label">Electron Microscopy findings</label>
+                <textarea name="electron_microscopy" class="form-control" rows="2"
+                          maxlength="500"></textarea>
+            </div>
+            <div class="col-12">
+                <label class="form-label">Clinician Commentary on HPE Diagnosis</label>
+                <textarea name="clinician_commentary" class="form-control" rows="2"
+                          maxlength="500"></textarea>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── SECTION 8: Treatment ───────────────────────────────── -->
+<div class="card mb-4">
+    <div class="card-header fw-semibold bg-primary text-white">
+        <i class="bi bi-capsule me-2"></i>Section 8 — Treatment Started
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            {% for fname, label in [
+                ('t_acei','ACEi / ARB'), ('t_steroids','Steroids'),
+                ('t_mmf','MMF'), ('t_cni','CNI'), ('t_rituximab','Rituximab'),
+                ('t_plex','PLEX'),
+            ] %}
+            <div class="col-md-3">
+                <label class="form-label">{{ label }}</label>
+                <select name="{{ fname }}" class="form-select">
+                    <option value="no">No</option>
+                    <option value="yes">Yes</option>
+                </select>
+            </div>
+            {% endfor %}
+            <div class="col-md-4">
+                <label class="form-label">Cyclophosphamide</label>
+                <select name="t_cyclo" class="form-select">
+                    <option value="">No</option>
+                    <option value="oral">Oral</option>
+                    <option value="iv">IV</option>
+                </select>
+            </div>
+            <div class="col-12">
+                <label class="form-label">Dose and Duration details</label>
+                <textarea name="t_dose_duration" class="form-control" rows="2"></textarea>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Submit -->
+<div class="d-flex justify-content-end gap-2 mb-5">
+    <a href="{{ url_for('cases.index') }}" class="btn btn-outline-secondary px-4">Cancel</a>
+    <button type="submit" class="btn btn-primary px-5">
+        <i class="bi bi-save me-1"></i> Save Case
+    </button>
+</div>
+
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-calculate BMI from weight and height
+const weightEl = document.querySelector('[name="e_weight"]');
+const heightEl = document.querySelector('[name="e_height"]');
+const bmiEl    = document.getElementById('bmiField');
+
+function calcBMI() {
+    const w = parseFloat(weightEl.value);
+    const h = parseFloat(heightEl.value) / 100;
+    if (w && h) {
+        bmiEl.value = (w / (h * h)).toFixed(1);
+    }
+}
+weightEl.addEventListener('input', calcBMI);
+heightEl.addEventListener('input', calcBMI);
+</script>
+{% endblock %}

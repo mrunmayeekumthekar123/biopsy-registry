@@ -1,0 +1,222 @@
+{% extends "shared/base.html" %}
+
+{% block title %}Dashboard — Biopsy Registry{% endblock %}
+
+{% block content %}
+
+<!-- Page header -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1 fw-bold">Biopsy Cases</h4>
+        <p class="text-muted mb-0">{{ session.get('hospital_name') }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('cases.export_csv') }}" class="btn btn-outline-success">
+            <i class="bi bi-download me-1"></i> Export CSV
+        </a>
+        <a href="{{ url_for('cases.new_case') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i> New Case
+        </a>
+    </div>
+</div>
+
+<!-- Summary cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card p-3">
+            <div class="d-flex align-items-center">
+                <div class="rounded-circle bg-primary bg-opacity-10 p-3 me-3">
+                    <i class="bi bi-folder2-open text-primary fs-4"></i>
+                </div>
+                <div>
+                    <div class="fs-2 fw-bold">{{ total_cases }}</div>
+                    <div class="text-muted small">Total Cases</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3">
+            <div class="d-flex align-items-center">
+                <div class="rounded-circle bg-danger bg-opacity-10 p-3 me-3">
+                    <i class="bi bi-exclamation-circle text-danger fs-4"></i>
+                </div>
+                <div>
+                    <div class="fs-2 fw-bold text-danger">{{ overdue_total }}</div>
+                    <div class="text-muted small">Overdue Follow-ups</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3">
+            <div class="d-flex align-items-center">
+                <div class="rounded-circle bg-warning bg-opacity-10 p-3 me-3">
+                    <i class="bi bi-clock text-warning fs-4"></i>
+                </div>
+                <div>
+                    <div class="fs-2 fw-bold text-warning">{{ due_soon_total }}</div>
+                    <div class="text-muted small">Due This Fortnight</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Search and filter bar -->
+<div class="card mb-3">
+    <div class="card-body py-3">
+        <form method="GET" action="{{ url_for('cases.index') }}" class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label small text-muted mb-1">Search</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-white">
+                        <i class="bi bi-search text-muted"></i>
+                    </span>
+                    <input type="text" name="search" class="form-control border-start-0"
+                           placeholder="Patient name or case number..."
+                           value="{{ search }}">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Indication</label>
+                <select name="indication" class="form-select">
+                    <option value="">All indications</option>
+                    {% for val, label in [
+                        ('nephrotic_syndrome','Nephrotic Syndrome'),
+                        ('glomerulonephritis','Glomerulonephritis'),
+                        ('rpgn','RPGN'),
+                        ('aki','AKI'),
+                        ('paraproteinemia','Paraproteinemia'),
+                        ('allograft_dysfunction','Allograft Dysfunction'),
+                    ] %}
+                    <option value="{{ val }}" {% if indication == val %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All statuses</option>
+                    <option value="draft"    {% if status == 'draft'    %}selected{% endif %}>Draft</option>
+                    <option value="complete" {% if status == 'complete' %}selected{% endif %}>Complete</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    Filter
+                </button>
+                {% if search or indication or status %}
+                <a href="{{ url_for('cases.index') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x"></i>
+                </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Active filter badges -->
+{% if search or indication or status %}
+<div class="mb-3">
+    <small class="text-muted me-2">Active filters:</small>
+    {% if search %}
+    <span class="badge bg-primary me-1">Search: "{{ search }}"</span>
+    {% endif %}
+    {% if indication %}
+    <span class="badge bg-info text-dark me-1">{{ indication.replace('_',' ').title() }}</span>
+    {% endif %}
+    {% if status %}
+    <span class="badge bg-secondary me-1">{{ status.title() }}</span>
+    {% endif %}
+    <span class="text-muted small">— {{ total_cases }} result{{ 's' if total_cases != 1 else '' }}</span>
+</div>
+{% endif %}
+
+<!-- Cases table -->
+<div class="card">
+    <div class="card-body p-0">
+        {% if cases %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Case No.</th>
+                        <th>Patient</th>
+                        <th>Indication</th>
+                        <th>Presentation Date</th>
+                        <th>Follow-ups</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for case in cases %}
+                <tr>
+                    <td class="ps-4 fw-semibold">{{ case.case_number }}</td>
+                    <td>
+                        {{ case.first_name }} {{ case.last_name }}
+                        <div class="text-muted small">
+                            DOB: {{ case.date_of_birth.strftime('%d %b %Y') if case.date_of_birth else '—' }}
+                        </div>
+                    </td>
+                    <td>
+                        {% if case.indication %}
+                            <span class="badge bg-light text-dark border">
+                                {{ case.indication.replace('_', ' ').title() }}
+                            </span>
+                        {% else %}
+                            <span class="text-muted">—</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {{ case.presentation_date.strftime('%d %b %Y') if case.presentation_date else '—' }}
+                    </td>
+                    <td>
+                        {% if case.overdue_count > 0 %}
+                            <span class="badge badge-overdue text-white">
+                                {{ case.overdue_count }} overdue
+                            </span>
+                        {% elif case.due_soon_count > 0 %}
+                            <span class="badge badge-due-soon text-white">
+                                {{ case.due_soon_count }} due soon
+                            </span>
+                        {% else %}
+                            <span class="badge badge-available text-white">
+                                {{ case.completed_count }}/4 done
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if case.status == 'complete' %}
+                            <span class="badge bg-success">Complete</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Draft</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{{ url_for('cases.view_case', case_id=case.id) }}"
+                           class="btn btn-sm btn-outline-primary">
+                            View
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-folder2-open fs-1 d-block mb-3"></i>
+            <p class="mb-1">No cases yet.</p>
+            <a href="{{ url_for('cases.new_case') }}" class="btn btn-primary mt-2">
+                Create your first case
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}
