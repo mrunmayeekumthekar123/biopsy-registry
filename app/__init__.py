@@ -2,6 +2,7 @@ from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from flask_bcrypt import Bcrypt
 from app.config import Config
+from flask import redirect, url_for
 
 # These are extensions — initialized here but not yet
 # attached to a Flask app. We attach them inside create_app().
@@ -33,5 +34,9 @@ def create_app(config_class=Config):
     # that makes Row Level Security work.
     from app.middleware import set_rls_context
     app.before_request(set_rls_context)
+
+    @app.route('/')
+    def root():
+        return redirect(url_for('auth.login'))
 
     return app
